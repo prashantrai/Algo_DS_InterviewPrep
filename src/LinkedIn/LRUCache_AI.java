@@ -157,7 +157,7 @@ public class LRUCache_AI {
 	 Minimize changes, mark Part 2 changes, validate and summarize.
 	 
 	 
-	 - Part 3 Interview Script:
+	 - Part 3 Interview Script - Workload Analysis and Hit/Miss Ratio:
 	 Since we're already tracking hits and misses, I can calculate both ratios 
 	 using the total number of get requests.
 	 I'll handle the zero-request case to avoid division by zero.
