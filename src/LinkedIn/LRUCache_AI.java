@@ -68,6 +68,9 @@ public class LRUCache_AI {
     }
 	
 	/**
+	 * NOTE: Start in plan mode for first part/base question, for 
+	 * rest parts just use edit directly after explaining the approach.  
+	 * 
 	 # AI prompt — Part 1 | LRU Cache with Capacity #
 	 Implement Java LRU cache using HashMap + doubly linked list with 
 	 dummy head/tail. O(1) average get/put. Separate addToFront, removeNode, 
@@ -119,6 +122,90 @@ public class LRUCache_AI {
 	 Preserve TTL, metrics and existing logic. No ConcurrentHashMap, AtomicLong 
 	 or advanced locks. Add simple Thread/Runnable tests. Mark changes 
 	 'Part 5 - Thread-Safe'. Validate correctness and briefly summarize.
+	  
+	 
+	 # Updated shorter version of prompt with a short, reusable instruction 
+	 # to control the quality of the generated plan and implementation.
+	 
+	 - Part 1 Interview Script - Base LRU Cache:
+	 "I'll use a HashMap combined with a doubly linked list to achieve O(1) 
+	 get and put operations. The HashMap provides direct access to cache entries, 
+	 while the doubly linked list maintains the order of recently accessed entries.
+     Whenever an entry is accessed or updated, I'll move it to the front. 
+     When the cache reaches capacity, I'll evict the entry from the tail.
+     I'll also use dummy head and tail nodes to simplify insertion and removal logic."
+
+	 	Complexity: O(1) get/put, O(N) space. 
+	 
+	 Part 1 — Base LRU Cache
+	 Implement LRU in Java using HashMap and doubly linked list with O(1) 
+	 get/put. Use simple code, reusable helpers and brief comments. 
+	 Cover edge cases and add main tests. Keep plan concise and validate 
+	 implementation.
+	 
+	 
+	 - Part 2 Interview Script - Metrics and Counters:
+	 I'll extend the existing implementation by adding three counters to track 
+	 cache hits, misses, and evictions. A successful get increments hits, 
+	 an unsuccessful get increments misses, and removing an entry due to capacity 
+	 increments evictions. I'll expose these metrics through getters without 
+	 changing the existing cache behavior or its complexity."
+	 
+	 Part 2 — Metrics and Counters
+	 Extend existing LRU to track hits, misses and capacity evictions. 
+	 Use simple counters and getters. Preserve existing behavior. 
+	 Minimize changes, mark Part 2 changes, validate and summarize.
+	 
+	 
+	 - Part 3 Interview Script:
+	 Since we're already tracking hits and misses, I can calculate both ratios 
+	 using the total number of get requests.
+	 I'll handle the zero-request case to avoid division by zero.
+	 I'll also test different access patterns, such as repeated access 
+	 to the same keys, sequential access exceeding capacity, and mixed workloads, 
+	 to understand how the cache behaves under different conditions.
+	 
+	 Part 3 — Workload Analysis and Hit/Miss Ratio
+	 Extend existing LRU with hit/miss ratios and workload tests. 
+	 Handle zero requests and avoid integer division. Preserve existing 
+	 behavior. Minimize changes, mark Part 3 changes, validate and summarize.
+	 
+	 
+	 - Part 4 Interview Script - TTL Support:
+	 I'll add an expiration timestamp to each cache entry using the current time 
+	 plus its TTL. To avoid scanning the entire cache for expired entries, 
+	 I'll use a Min-Heap ordered by expiration time and perform expiration 
+	 cleanup before get and put operations. For updated or evicted entries, 
+	 I'll use lazy deletion to avoid expensive arbitrary heap removals. 
+	 I'll validate node identity during cleanup to ensure stale records don't 
+	 remove active entries. I'll also periodically compact the heap to prevent 
+	 unbounded memory growth and track expirations separately from capacity evictions.
+	 
+	 Part 4 — TTL Support
+	 Extend LRU with per-entry TTL using long timestamps and a min-heap. 
+	 Purge expired entries before get/put. Use lazy deletion with node 
+	 identity and bounded heap compaction. Track expirations separately. 
+	 Avoid LongSupplier and TimeUnit. Minimize changes, mark Part 4 changes, 
+	 validate and summarize.
+	 
+	 
+	 
+	 - Part 5 Interview Script - Thread Safety:
+	 A single cache operation can modify multiple shared data structures, 
+	 including the HashMap, linked list, expiration heap, and metrics counters.
+	 Making only the HashMap thread-safe wouldn't guarantee consistency across 
+	 these structures. I'll use synchronized public methods to protect the entire 
+	 operation under a single shared lock. This keeps the implementation simple 
+	 and ensures atomicity and memory visibility.
+	 The trade-off is reduced concurrency under contention, but we can explore 
+	 finer-grained locking or sharding if necessary."
+	 
+	 Part 5 — Thread Safety
+	 Make existing LRU thread-safe using synchronized public methods. 
+	 Protect map, list, heap and metrics under one lock. Avoid advanced 
+	 concurrency APIs. Minimize changes, mark Part 5 changes, add concurrent 
+	 tests, validate and summarize.
+ 
 	  
 	 * */
 	
