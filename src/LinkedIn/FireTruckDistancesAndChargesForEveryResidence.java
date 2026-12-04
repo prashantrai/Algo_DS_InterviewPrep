@@ -204,8 +204,8 @@ public class FireTruckDistancesAndChargesForEveryResidence {
                 
                 // Skip lakes and already visited cells.
                 // A visited cell already has its shortest distance.
-                if(grid[nr][nc] == -2 || grid[nr][nc] != -1) {
-                	continue;
+                if (grid[nr][nc] == -2 || dist[nr][nc] != -1) {
+                    continue;
                 }
                 
                 // Every movement adds exactly one to the distance.
