@@ -117,6 +117,72 @@ public class FireStationGridAndDistanceBasedBilling_AI {
 	 	D3+: 10% additional surcharge per step beyond D2, capped at 50%.
 	 
 	 
+	 Part 3 — Fire station assignment and billing aggregation
+	 
+	 - Interview script — Before prompting
+		 Currently, our BFS gives us the shortest distance to a fire station, but 
+		 it doesn't track which station serves each residence.
+		 
+		 I'll extend our existing multi-source BFS by introducing an owner matrix. 
+		 Each fire station will have a unique ID, and whenever we discover a neighboring 
+		 residence, we'll propagate the originating station's ID along with the distance.
+		 
+		 Once BFS completes, I'll reuse our existing pricing method and aggregate the 
+		 residence count, total distance, average distance and service cost per station 
+		 using a HashMap.
+		 
+		 For equal distances, I'll use station initialization order to ensure deterministic 
+		 assignment. This requires minimal changes to our existing implementation and 
+		 maintains O(R × C) time and space complexity.
+	 
+	 # Prompt 3 (plan mode) - Part 3 — Fire station assignment and billing aggregation	
+	 Extend BFS with an owner matrix. Assign station IDs in row-major order and 
+	 propagate ownership on first visit. Aggregate residence count, total/average 
+	 distance and cost per station using HashMap. Reuse billing logic. Preserve 
+	 existing behavior. Minimal changes. Brief plan, complexity and edge cases. 
+	 Wait for approval.
+	 
+	 	Interview script — After reviewing the plan
+		The plan correctly extends our existing BFS by propagating station ownership 
+		alongside distance. It also reuses the existing billing logic rather than 
+		duplicating it. The tie-breaking behavior is deterministic, and the overall 
+		complexity remains unchanged. I'll proceed with the implementation.
+
+		Possible follow-up: How do you handle two equally close fire stations?
+		I'll initialize fire stations in row-major order and assign IDs in that same order. 
+		Since BFS uses a FIFO queue and all sources start at distance zero, the lower-ID 
+		station will discover an equally distant residence first. We assign ownership on 
+		the first visit, which makes the result deterministic without requiring additional 
+		comparisons.
+	 
+	
+	 
+	 Part 4 — Dynamic fire station updates
+	 Interview script — Before prompting
+		Since the grid can now change dynamically, I'll retain the original grid, 
+		distance matrix and ownership information as part of the service state.
+
+		Adding a station can only decrease existing shortest distances. So instead 
+		of rerunning BFS from every station, I'll start BFS from the new station and 
+		propagate updates wherever the new path improves the existing distance or wins 
+		an equal-distance tie.
+
+		Removing a station is more complicated because existing distances may become invalid. 
+		I'll initially reuse our multi-source BFS to recompute distances and ownership, 
+		prioritizing correctness and simplicity.
+		
+		I'll also keep the billing aggregates consistent after each update, allowing 
+		distance, service cost and total cost queries to be served in constant time.
+	 
+	 
+	 # Prompt 4 - Part 4 — Dynamic fire station updates
+	 Extend service with dynamic add/remove station operations. Retain grid, distances, 
+	 owners and billing totals. On add, run incremental BFS from new station, updating 
+	 shorter distances and equal-distance ownership ties. On removal, reuse full 
+	 multi-source BFS. Keep billing/stats consistent and queries O(1). Minimal changes. 
+	 Brief plan, complexity and tests. Wait for approval.
+	 
+	 
 	 - Approve implementation
 	 Implement the approved plan with minimal changes. Preserve Part 1. 
 	 Run existing and new tests if supported. Fix failures and briefly
@@ -149,6 +215,16 @@ public class FireStationGridAndDistanceBasedBilling_AI {
 	Reuse distances, configurable pricing, cap, skip non-residences and 
 	unreachable. Minimal changes. Brief plan and boundary tests. 
 	Wait for approval.
+	
+	# Prompt - Part 3 - Plan mode
+	Extend BFS with owner matrix and deterministic station IDs. Aggregate count, 
+	total/avg distance and cost per station. Reuse billing. Preserve existing behavior. 
+	Minimal changes, brief plan, complexity and tests.
+
+	# Prompt - Part 4 - Plan mode
+	Add dynamic station add/remove APIs. Retain grid, distances and owners. Incremental 
+	BFS on add, full BFS on remove. Handle distance/ownership changes and update billing 
+	stats. O(1) queries. Reuse existing code. Brief plan, complexity and tests.
 
     # Prompt - Common implementation prompt — All parts
 	Proceed. Run existing and new tests if supported, fix failures, 
@@ -344,6 +420,48 @@ The city pays for each fire truck trip based on distance.
 Distances 0 and 1 get a discount off a base price, distance 2 pays the base price, 
 and from distance 3 on a percentage is added, up to a cap. The candidate didn't 
 remember the exact rates. They talked it through with the AI and let it write the code.
+
+
+Part 3 [Possible] — Fire station assignment and billing aggregation
+Extend the existing implementation to identify which fire station serves each residential area.
+
+For every fire station, calculate:
+- Number of residences assigned to it.
+- Total distance traveled to serve those residences.
+- Total service cost generated by that station.
+- Average service distance.
+
+If two stations are equally close to a residence, assign it deterministically using 
+the station's ID or coordinates.
+
+	Expected approach
+	Reuse multi-source BFS, but introduce an additional owner matrix to track 
+	which fire station discovered each residence.
+
+
+Part 4 [Possible] — Dynamic fire station updates
+The city can dynamically open new fire stations or close existing ones.
+
+Extend the system to support operations such as:
+	addFireStation(int r, int c);
+	
+	removeFireStation(int r, int c);
+	
+	getNearestDistance(int r, int c);
+	
+	getServiceCost(int r, int c);
+	
+	getTotalCost();
+
+
+When a new fire station opens, update the shortest distances and associated 
+service costs efficiently without unnecessarily recomputing the entire grid.
+
+Expected approach — Adding a fire station
+We don't need to recompute distances from all existing fire stations.
+Start BFS only from the newly added station and update a neighboring cell 
+whenever the new path provides a shorter distance.
+
  */
 
 
