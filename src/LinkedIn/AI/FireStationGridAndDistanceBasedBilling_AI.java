@@ -1,4 +1,4 @@
-package LinkedIn;
+package LinkedIn.AI;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;

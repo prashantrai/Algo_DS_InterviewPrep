@@ -1,4 +1,4 @@
-package LinkedIn;
+package LinkedIn.AI;
 import java.util.HashMap;
 import java.util.Map;
 

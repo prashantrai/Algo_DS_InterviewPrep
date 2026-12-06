@@ -1,9 +1,39 @@
-package LinkedIn;
+package LinkedIn.AI;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.PriorityQueue;
 
-public class LRUCache_Part4_2 {
+public class LRUCache_ThreadSafe {
+	
+	/* Prompt: 
+	 Make the existing LRU cache thread-safe using synchronized public 
+	 methods. Protect the map, linked list, expiration heap and metrics 
+	 under the same lock. Keep private helpers unchanged. Avoid advanced 
+	 concurrency APIs. Mark all changes as "Part 5 - Thread-Safe". 
+	 Validate concurrency edge cases and briefly summarize validation. 
+	 
+	 # Follow-up quetions about implementations: 
+	 > Why not use ConcurrentHashMap instead of synchronized?
+	 "ConcurrentHashMap only guarantees thread safety for individual 
+	 map operations. Our cache also maintains a doubly linked list, 
+	 min-heap and counters. A single cache operation modifies multiple 
+	 structures, so I need synchronization across the entire operation 
+	 to maintain consistency."
+	 
+	 > Why synchronize get() when it is a read operation?
+	 "In an LRU cache, get is not purely a read operation. It moves 
+	 the accessed entry to the MRU position, updates the hit or miss 
+	 counter and performs expiration cleanup. All of these modify shared state."
+	 
+	 > How would you improve performance under heavy concurrency?
+	 "The current implementation uses coarse-grained locking, which 
+	 prioritizes correctness and simplicity. If profiling shows significant 
+	 lock contention, I would consider partitioning the cache into independent 
+	 shards based on the key's hash. Each shard would maintain its own HashMap, 
+	 LRU list, expiration heap and lock, allowing operations on different shards 
+	 to execute concurrently."
+	 
+	 * */
 
     private static class Node {
         int key;
@@ -13,7 +43,6 @@ public class LRUCache_Part4_2 {
         Node next;
 
         // Part-4: TTL Support
-        // Store the absolute expiration timestamp in milliseconds.
         long expirationTime;
 
         Node(int key, int value) {
@@ -37,10 +66,9 @@ public class LRUCache_Part4_2 {
     private long expirations;
 
     // Part-4: TTL Support
-    // Earliest expiring entry will always be at the top.
     private final PriorityQueue<Node> expirationHeap;
 
-    public LRUCache_Part4_2(int capacity) {
+    public LRUCache_ThreadSafe(int capacity) {
 
         if (capacity <= 0) {
             throw new IllegalArgumentException(
@@ -58,7 +86,6 @@ public class LRUCache_Part4_2 {
         tail.prev = head;
 
         // Part-4: TTL Support
-        // Order entries by their expiration timestamps.
         expirationHeap = new PriorityQueue<>(
             (a, b) -> Long.compare(
                 a.expirationTime, b.expirationTime
@@ -66,10 +93,12 @@ public class LRUCache_Part4_2 {
         );
     }
 
-    public int get(int key) {
+    // Part 5 - Thread-Safe
+    // Lock the entire operation because get modifies
+    // LRU ordering, expiration state and metrics.
+    public synchronized int get(int key) {
 
         // Part-4: TTL Support
-        // Remove expired entries before accessing the cache.
         removeExpiredEntries();
 
         Node node = cache.get(key);
@@ -81,7 +110,6 @@ public class LRUCache_Part4_2 {
 
         hits++;
 
-        // Move the accessed node to the MRU position.
         removeNode(node);
         addToFront(node);
 
@@ -89,8 +117,11 @@ public class LRUCache_Part4_2 {
     }
 
     // Part-4: TTL Support
-    // Accept TTL in milliseconds for each entry.
-    public void put(int key, int value, long ttlMillis) {
+    // Part 5 - Thread-Safe
+    // Make lookup, eviction, insertion and heap updates
+    // one atomic operation with respect to other threads.
+    public synchronized void put(
+            int key, int value, long ttlMillis) {
 
         if (ttlMillis <= 0) {
             throw new IllegalArgumentException(
@@ -99,7 +130,6 @@ public class LRUCache_Part4_2 {
         }
 
         // Part-4: TTL Support
-        // Free expired entries before checking cache capacity.
         removeExpiredEntries();
 
         Node existing = cache.get(key);
@@ -107,8 +137,6 @@ public class LRUCache_Part4_2 {
         if (existing != null) {
 
             // Part-4: TTL Support
-            // Remove the old node instead of modifying its
-            // expiration time, because it is still in the heap.
             removeNode(existing);
             cache.remove(key);
 
@@ -120,15 +148,11 @@ public class LRUCache_Part4_2 {
             cache.remove(lru.key);
 
             evictions++;
-
-            // Part-4: TTL Support
-            // Leave the old node in the heap for lazy cleanup.
         }
 
         Node node = new Node(key, value);
 
         // Part-4: TTL Support
-        // Calculate the absolute expiration timestamp.
         node.expirationTime =
             System.currentTimeMillis() + ttlMillis;
 
@@ -136,16 +160,16 @@ public class LRUCache_Part4_2 {
         addToFront(node);
 
         // Part-4: TTL Support
-        // Register the new expiration in the min-heap.
         expirationHeap.offer(node);
 
         // Part-4: TTL Support
-        // Prevent stale heap entries from growing indefinitely.
         compactHeapIfNeeded();
     }
 
     // Part-4: TTL Support
-    // Remove expired entries in expiration-time order.
+    // Part 5 - Thread-Safe
+    // No additional synchronization is needed because
+    // this method is called from synchronized methods.
     private void removeExpiredEntries() {
 
         long now = System.currentTimeMillis();
@@ -154,16 +178,13 @@ public class LRUCache_Part4_2 {
 
             Node node = expirationHeap.peek();
 
-            // If the earliest entry is not expired,
-            // no remaining heap entry can be expired.
             if (node.expirationTime > now) {
                 break;
             }
 
             expirationHeap.poll();
 
-            // Verify that this is still the active cache node.
-            // It may have been updated or evicted earlier.
+            // Ignore stale heap entries.
             if (cache.get(node.key) != node) {
                 continue;
             }
@@ -176,15 +197,19 @@ public class LRUCache_Part4_2 {
     }
 
     // Part-4: TTL Support
-    // Periodically rebuild the heap using only active entries.
+    // Part 5 - Thread-Safe
+    // The caller already holds the cache object's lock.
     private void compactHeapIfNeeded() {
 
         if (expirationHeap.size() > 2L * capacity) {
+
             expirationHeap.clear();
             expirationHeap.addAll(cache.values());
         }
     }
 
+    // Part 5 - Thread-Safe
+    // Called only while the cache lock is held.
     private void addToFront(Node node) {
 
         node.prev = head;
@@ -194,6 +219,8 @@ public class LRUCache_Part4_2 {
         head.next = node;
     }
 
+    // Part 5 - Thread-Safe
+    // Called only while the cache lock is held.
     private void removeNode(Node node) {
 
         node.prev.next = node.next;
@@ -204,25 +231,33 @@ public class LRUCache_Part4_2 {
     }
 
     // Part 2: Metrics and Counters
-    public long getHits() {
+    // Part 5 - Thread-Safe
+    // Ensure visibility of updates from other threads.
+    public synchronized long getHits() {
         return hits;
     }
 
-    public long getMisses() {
+    // Part 5 - Thread-Safe
+    public synchronized long getMisses() {
         return misses;
     }
 
-    public long getEvictions() {
+    // Part 5 - Thread-Safe
+    public synchronized long getEvictions() {
         return evictions;
     }
 
     // Part-4: TTL Support
-    public long getExpirations() {
+    // Part 5 - Thread-Safe
+    public synchronized long getExpirations() {
         return expirations;
     }
 
     // Part 3: Workload Analysis and Hit/Miss Ratio
-    public double getHitRatio() {
+    // Part 5 - Thread-Safe
+    // Read hits and misses under the same lock
+    // to calculate a consistent ratio.
+    public synchronized double getHitRatio() {
 
         long total = hits + misses;
 
@@ -230,7 +265,9 @@ public class LRUCache_Part4_2 {
             ? 0.0 : (double) hits / total;
     }
 
-    public double getMissRatio() {
+    // Part 3: Workload Analysis and Hit/Miss Ratio
+    // Part 5 - Thread-Safe
+    public synchronized double getMissRatio() {
 
         long total = hits + misses;
 
@@ -238,10 +275,10 @@ public class LRUCache_Part4_2 {
             ? 0.0 : (double) misses / total;
     }
 
-    public int size() {
+    // Part 5 - Thread-Safe
+    // Expiration cleanup modifies shared cache state.
+    public synchronized int size() {
 
-        // Part-4: TTL Support
-        // Only report entries that are still valid.
         removeExpiredEntries();
 
         return cache.size();

@@ -1,4 +1,4 @@
-package LinkedIn;
+package LinkedIn.AI;
 
 public class LFUCacheWithExternalRankBasedEviction {
 
