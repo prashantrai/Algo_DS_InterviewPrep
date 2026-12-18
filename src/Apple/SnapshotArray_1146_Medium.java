@@ -69,6 +69,18 @@ public class SnapshotArray_1146_Medium {
 	       history[index].put(snapId, val);
 	    }
 	    
+	    // another version, add treemap only when needed
+	    public void set_2(int index, int val) {
+
+	        // Initialize history only when the index is updated
+	        if (history[index] == null) {
+	            history[index] = new TreeMap<>();
+	        }
+
+	        // Store value against the current snapshot ID
+	        history[index].put(snapId, val);
+	    }
+	    
 	    // Time: O(1)
 	    public int snap() {
 	        return snapId++;
